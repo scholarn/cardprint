@@ -6,7 +6,7 @@
   <title>CardPrint Studio — Front &amp; Back Card Print</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
-    :root { --bg:var(--background); --sf:var(--card); --soft:var(--secondary); --fg:var(--foreground); --mu:var(--muted-foreground); --bd:var(--border); --pri:var(--primary); --pri-fg:var(--primary-foreground); --acc:var(--primary); --acc-bg:var(--secondary); --card-w:85.6; --card-h:53.98; --card-r:3.18; --gap:10; --m-top:15; --m-left:14.4; --filter:none; }
+    :root { --bg:var(--background); --sf:var(--card); --soft:var(--secondary); --fg:var(--foreground); --mu:var(--muted-foreground); --bd:var(--border); --pri:var(--primary); --pri-fg:var(--primary-foreground); --acc:var(--primary); --acc-bg:var(--secondary); --card-w:85.6; --card-h:53.98; --card-r:0; --gap:10; --m-top:15; --m-left:14.4; --filter:none; }
     [data-theme="light"] { --bg:#eef1f5; --sf:#fff; --soft:#f4f6f9; --fg:#0f172a; --mu:#64748b; --bd:#dce2ea; --pri:#0f172a; --pri-fg:#fff; --acc:#1d4ed8; --acc-bg:#eff6ff; }
     [data-theme="dark"] { --bg:#0e1116; --sf:#161b22; --soft:#1f2630; --fg:#e6edf3; --mu:#9aa4b2; --bd:#2d3643; --pri:#e6edf3; --pri-fg:#0e1116; --acc:#3b82f6; --acc-bg:#172554; }
     [data-theme="ocean"] { --bg:#eaf2f5; --sf:#fff; --soft:#f0f7f9; --fg:#0c2d3a; --mu:#4f6d7a; --bd:#cfe0e6; --pri:#0e4f63; --pri-fg:#fff; --acc:#0d9488; --acc-bg:#e6f7f5; }
@@ -83,10 +83,11 @@
       </div>
       <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-end">
         <div id="themeBar" class="soft border rounded-full p-0.5 flex gap-0.5" role="group" aria-label="Color theme"></div>
-        <div class="grid grid-cols-3 sm:flex gap-1.5 w-full sm:w-auto">
-          <button id="addTop" type="button" class="soft border px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold cursor-pointer">+ Page</button>
-          <button id="printBtn" type="button" class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold cursor-pointer" style="background:var(--pri);color:var(--pri-fg)">Print</button>
-          <button id="pdfBtn" type="button" class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer" style="background:var(--acc)">Save PDF</button>
+        <div class="grid grid-cols-4 sm:flex gap-1.5 w-full sm:w-auto">
+          <button id="addTop" type="button" class="soft border px-2 sm:px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap">+ Page</button>
+          <button id="clearBtn" type="button" title="Clear all cards and reset settings" class="soft border px-2 sm:px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-red-500 cursor-pointer whitespace-nowrap">Clear</button>
+          <button id="printBtn" type="button" class="px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap" style="background:var(--pri);color:var(--pri-fg)">Print</button>
+          <button id="pdfBtn" type="button" class="px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer whitespace-nowrap" style="background:var(--acc)">Save PDF</button>
         </div>
       </div>
     </div>
@@ -117,9 +118,9 @@
         <div class="p-3 space-y-2 text-xs" style="border-color:var(--bd)">
           <div class="font-bold uppercase tracking-wider muted">Layout &amp; Tone</div>
           <div class="space-y-1"><span>Position</span><div id="posSeg" class="seg soft border grid grid-cols-3 rounded-lg p-0.5 gap-0.5"><button data-v="top" class="active py-1 rounded-md font-semibold muted cursor-pointer">Top</button><button data-v="center" class="py-1 rounded-md font-semibold muted cursor-pointer">Center</button><button data-v="bottom" class="py-1 rounded-md font-semibold muted cursor-pointer">Bottom</button></div></div>
-          <div class="space-y-1"><span>Cut guides</span><div id="guideSeg" class="seg soft border grid grid-cols-3 rounded-lg p-0.5 gap-0.5"><button data-v="ticks" class="active py-1 rounded-md font-semibold muted cursor-pointer">Ticks</button><button data-v="dashed" class="py-1 rounded-md font-semibold muted cursor-pointer">Dashed</button><button data-v="none" class="py-1 rounded-md font-semibold muted cursor-pointer">Off</button></div></div>
+          <div class="space-y-1"><span>Cut guides</span><div id="guideSeg" class="seg soft border grid grid-cols-3 rounded-lg p-0.5 gap-0.5"><button data-v="ticks" class="py-1 rounded-md font-semibold muted cursor-pointer">Ticks</button><button data-v="dashed" class="py-1 rounded-md font-semibold muted cursor-pointer">Dashed</button><button data-v="none" class="active py-1 rounded-md font-semibold muted cursor-pointer">Off</button></div></div>
           <div class="space-y-1"><span>Photo tone</span><div id="filterSeg" class="seg soft border grid grid-cols-3 rounded-lg p-0.5 gap-0.5"><button data-v="none" class="active py-1 rounded-md font-semibold muted cursor-pointer">Color</button><button data-v="scan" class="py-1 rounded-md font-semibold muted cursor-pointer">Crisp</button><button data-v="bw" class="py-1 rounded-md font-semibold muted cursor-pointer">B&amp;W</button></div></div>
-          <label class="flex items-center gap-2 cursor-pointer"><input id="rounded" type="checkbox" checked style="accent-color:var(--acc)" /> Rounded corners</label>
+          <label class="flex items-center gap-2 cursor-pointer"><input id="rounded" type="checkbox" style="accent-color:var(--acc)" /> Rounded corners</label>
           <label class="flex items-center gap-2 cursor-pointer"><input id="showLabel" type="checkbox" style="accent-color:var(--acc)" /> Print page title</label>
           <div id="marginNote" class="soft border rounded-lg px-2 py-1.5 text-xs muted leading-snug"></div>
         </div>
@@ -166,7 +167,8 @@
       { id: 'large', label: 'Large (98 × 68 mm)', w: 98, h: 68, r: 3 },
       { id: 'custom', label: 'Custom size (mm)', w: 85.6, h: 53.98, r: 2.5 }
     ];
-    const S = { preset: 'id1', customW: 85.6, customH: 54, gap: 10, copies: 1, pos: 'top', guide: 'ticks', filter: 'none', rounded: true, showLabel: false, active: 0, pages: [mkPage('Card 1')] };
+    const DEFAULTS = { preset: 'id1', customW: 85.6, customH: 54, gap: 10, copies: 1, pos: 'top', guide: 'none', filter: 'none', rounded: false, showLabel: false };
+    const S = { ...DEFAULTS, active: 0, pages: [mkPage('Card 1')] };
     const $ = id => document.getElementById(id), h = (t, p = {}, ...k) => { const e = document.createElement(t); Object.entries(p).forEach(([a, v]) => a.startsWith('on') ? e.addEventListener(a.slice(2), v) : a === 'cls' ? e.className = v : a === 'style' ? e.style.cssText = v : e[a] = v); e.append(...k.flat().filter(Boolean)); return e; };
     const picker = $('picker'), pts = new Map(); let target = null, cropCtx = null, drag = null, pinch = null;
 
@@ -230,6 +232,25 @@
       if (clone) SIDES.forEach(s => clone[s] && (p[s] = { ...clone[s], crop: { ...clone[s].crop } }));
       S.pages.push(p); S.active = S.pages.length - 1; render();
       requestAnimationFrame(() => $('pg-' + p.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    }
+    function clearAll() {
+      if (cropCtx) closeCrop();
+      const urls = new Set();
+      S.pages.forEach(p => SIDES.forEach(s => p[s]?.orig && urls.add(p[s].orig)));
+      urls.forEach(u => URL.revokeObjectURL(u));
+      Object.assign(S, DEFAULTS, { active: 0, pages: [mkPage('Card 1')] });
+      picker.value = '';
+      $('preset').value = S.preset;
+      $('customW').value = S.customW;
+      $('customH').value = S.customH;
+      $('copies').value = S.copies;
+      $('rounded').checked = S.rounded;
+      $('showLabel').checked = S.showLabel;
+      [['posSeg', 'pos'], ['guideSeg', 'guide'], ['filterSeg', 'filter']].forEach(([id, k]) =>
+        $(id).querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.v === S[k]))
+      );
+      render();
+      toast('Cleared all cards and reset settings.');
     }
     function render() {
       sync(); updateList();
@@ -350,6 +371,7 @@
     $('showLabel').onchange = e => (S.showLabel = e.target.checked, render());
     [['posSeg', 'pos'], ['guideSeg', 'guide'], ['filterSeg', 'filter']].forEach(([id, k]) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { S[k] = b.dataset.v; $(id).querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b)); render(); }));
     ['addTop', 'addSide', 'addBot'].forEach(id => $(id).onclick = () => addPage());
+    $('clearBtn').onclick = clearAll;
     $('printBtn').onclick = printPages; $('pdfBtn').onclick = exportPdf;
     picker.onchange = () => target && picker.files[0] && load(picker.files[0], target.pg, target.side);
     document.addEventListener('keydown', e => e.key === 'Escape' && cropCtx && closeCrop());
