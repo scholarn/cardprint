@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CardPrint Studio — Front &amp; Back Card Print</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root { --bg:var(--background); --sf:var(--card); --soft:var(--secondary); --fg:var(--foreground); --mu:var(--muted-foreground); --bd:var(--border); --pri:var(--primary); --pri-fg:var(--primary-foreground); --acc:var(--primary); --acc-bg:var(--secondary); --card-w:85.6; --card-h:53.98; --card-r:3.18; --gap:10; --m-top:15; --m-left:14.4; --filter:none; }
+    [data-theme="light"] { --bg:#eef1f5; --sf:#fff; --soft:#f4f6f9; --fg:#0f172a; --mu:#64748b; --bd:#dce2ea; --pri:#0f172a; --pri-fg:#fff; --acc:#1d4ed8; --acc-bg:#eff6ff; }
+    [data-theme="dark"] { --bg:#0e1116; --sf:#161b22; --soft:#1f2630; --fg:#e6edf3; --mu:#9aa4b2; --bd:#2d3643; --pri:#e6edf3; --pri-fg:#0e1116; --acc:#3b82f6; --acc-bg:#172554; }
+    [data-theme="ocean"] { --bg:#eaf2f5; --sf:#fff; --soft:#f0f7f9; --fg:#0c2d3a; --mu:#4f6d7a; --bd:#cfe0e6; --pri:#0e4f63; --pri-fg:#fff; --acc:#0d9488; --acc-bg:#e6f7f5; }
+    [data-theme="sand"] { --bg:#f3efe8; --sf:#fffdf9; --soft:#f7f3ec; --fg:#2c241b; --mu:#786a59; --bd:#e2d9cb; --pri:#3b2f24; --pri-fg:#fffaf2; --acc:#b45309; --acc-bg:#fef3c7; }
+    body { background:var(--bg); color:var(--fg); transition:background .2s,color .2s; -webkit-tap-highlight-color:transparent; }
+    .surf { background:var(--sf); border-color:var(--bd); }
+    .soft { background:var(--soft); border-color:var(--bd); color:var(--fg); }
+    .muted { color:var(--mu); }
+    .t-btn { width:22px; height:22px; border-radius:99px; border:2px solid transparent; display:grid; place-items:center; cursor:pointer; }
+    .t-btn i { width:13px; height:13px; border-radius:99px; border:1px solid rgba(128,128,128,.35); display:block; }
+    .t-btn.active { border-color:var(--acc); }
+    .seg button.active { background:var(--sf); color:var(--fg); box-shadow:0 1px 2px rgba(0,0,0,.1); }
+    .pill.active { border-color:var(--acc); background:var(--acc-bg); color:var(--fg); font-weight:600; }
+    details.side summary { list-style:none; } details.side summary::-webkit-details-marker { display:none; }
+    details.side summary::after { content:"▾"; color:var(--mu); transition:transform .15s; }
+    details.side[open] summary::after { transform:rotate(180deg); }
+
+    .sheet { --u:calc(100cqi / 210); container-type:inline-size; width:100%; aspect-ratio:210/297; background:#fff; color:#0f172a; padding:calc(var(--m-top) * var(--u)) 0 0 calc(var(--m-left) * var(--u)); box-shadow:0 16px 38px rgba(0,0,0,.14),0 0 0 1px rgba(0,0,0,.06); }
+    .s-in { width:calc((var(--card-w) * 2 + var(--gap)) * var(--u)); }
+    .crow { gap:calc(var(--gap) * var(--u)); }
+    .print-lbl { font-size:calc(4.2 * var(--u)); }
+    .s-meta { bottom:calc(6 * var(--u)); font-size:clamp(9px,calc(2.5 * var(--u)),11px); }
+    .slot { width:calc(var(--card-w) * var(--u)); height:calc(var(--card-h) * var(--u)); border-radius:calc(var(--card-r) * var(--u)); border:1.5px dashed #cbd5e1; background:#f8fafc; }
+    .slot:hover, .slot.drag { border-color:var(--acc); background:#eff6ff; }
+    .slot.filled { border-color:transparent; background:#fff; box-shadow:0 2px 8px rgba(15,23,42,.08); }
+    .sheet.sq .slot { border-radius:0; } .sheet.g-dashed .slot.filled { border:1px dashed #64748b; box-shadow:none; }
+    .frame img { filter:var(--filter); }
+    .tick { display:none; position:absolute; width:calc(4 * var(--u)); height:calc(4 * var(--u)); border:0 solid #475569; pointer-events:none; }
+    .sheet.g-ticks .slot.filled .tick { display:block; }
+    .tick.tl { top:calc(-2.2 * var(--u)); left:calc(-2.2 * var(--u)); border-top-width:1px; border-left-width:1px; }
+    .tick.tr { top:calc(-2.2 * var(--u)); right:calc(-2.2 * var(--u)); border-top-width:1px; border-right-width:1px; }
+    .tick.bl { bottom:calc(-2.2 * var(--u)); left:calc(-2.2 * var(--u)); border-bottom-width:1px; border-left-width:1px; }
+    .tick.br { bottom:calc(-2.2 * var(--u)); right:calc(-2.2 * var(--u)); border-bottom-width:1px; border-right-width:1px; }
+    .hint svg { width:calc(6 * var(--u)); height:calc(6 * var(--u)); min-width:16px; min-height:16px; }
+    .hint strong { font-size:clamp(10px,calc(3.1 * var(--u)),13px); } .hint span { font-size:clamp(9px,calc(2.4 * var(--u)),11px); }
+    .cgrid { background:linear-gradient(to right,rgba(255,255,255,.35) 1px,transparent 1px) 0 0/33.33% 100%,linear-gradient(to bottom,rgba(255,255,255,.35) 1px,transparent 1px) 0 0/100% 33.33%; }
+    .modal.open { opacity:1; pointer-events:auto; }
+    @media (max-width:640px) { .hint span { display:none; } }
+
+    /* Universal A4 & Letter print: identical physical mm margins & card size */
+    @page { size:portrait; margin:0mm; }
+    @media print {
+      * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+      html, body { background:#fff !important; padding:0 !important; margin:0 !important; width:auto !important; height:auto !important; }
+      .no-print { display:none !important; }
+      .work, #pages { display:block !important; padding:0 !important; margin:0 !important; max-width:none !important; }
+      .pwrap { display:block !important; width:auto !important; margin:0 !important; }
+      .pwrap.is-empty { display:none !important; }
+      .sheet {
+        --u:1mm; width:auto !important; height:auto !important; aspect-ratio:auto !important;
+        margin:0 !important; border-radius:0 !important; box-shadow:none !important; overflow:visible !important;
+        padding:calc(var(--m-top) * 1mm) 0 0 calc(var(--m-left) * 1mm) !important;
+        break-inside:avoid; break-after:page; page-break-after:always;
+      }
+      .pwrap.last-print .sheet { break-after:auto; page-break-after:auto; }
+      .slot:not(.filled) { visibility:hidden; } .slot.filled { box-shadow:none !important; }
+      .sheet.g-dashed .slot.filled { border:.25mm dashed #64748b; }
+      .sheet.g-ticks .tick { border-width:0; }
+      .sheet.g-ticks .tick.tl { border-top-width:.25mm; border-left-width:.25mm; }
+      .sheet.g-ticks .tick.tr { border-top-width:.25mm; border-right-width:.25mm; }
+      .sheet.g-ticks .tick.bl { border-bottom-width:.25mm; border-left-width:.25mm; }
+      .sheet.g-ticks .tick.br { border-bottom-width:.25mm; border-right-width:.25mm; }
+    }
+  </style>
+</head>
+<body class="antialiased m-0 min-h-screen">
+  <header class="no-print sticky top-0 z-30 surf border-b backdrop-blur">
+    <div class="max-w-6xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg grid place-items-center shrink-0" style="background:var(--pri);color:var(--pri-fg)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 8v8M6 10h3M15 10h3M6 14h3M15 14h3"/></svg>
+        </div>
+        <div><h1 class="text-sm font-bold leading-tight">CardPrint Studio</h1><p class="text-xs muted leading-tight">Front + back · 1 card/page · A4 &amp; Letter exact</p></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-end">
+        <div id="themeBar" class="soft border rounded-full p-0.5 flex gap-0.5" role="group" aria-label="Color theme"></div>
+        <div class="grid grid-cols-3 sm:flex gap-1.5 w-full sm:w-auto">
+          <button id="addTop" type="button" class="soft border px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold cursor-pointer">+ Page</button>
+          <button id="printBtn" type="button" class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold cursor-pointer" style="background:var(--pri);color:var(--pri-fg)">Print</button>
+          <button id="pdfBtn" type="button" class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer" style="background:var(--acc)">Save PDF</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="work max-w-6xl mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-[268px_minmax(0,1fr)] gap-4 items-start">
+    <details id="ctrlDrawer" class="side no-print lg:sticky lg:top-16 surf border rounded-xl overflow-hidden" open>
+      <summary class="flex lg:hidden items-center justify-between px-3.5 py-2.5 text-xs font-bold cursor-pointer">Settings &amp; Pages (<span id="sumCount">1</span>)</summary>
+      <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 divide-y sm:divide-y-0 sm:divide-x lg:divide-x-0 lg:divide-y" style="border-color:var(--bd)">
+        <div class="p-3 space-y-2" style="border-color:var(--bd)">
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider muted">
+            <span>Pages (<span id="pCount">1</span>)</span>
+            <button id="addSide" type="button" class="soft border px-2 py-0.5 rounded-md text-xs font-semibold normal-case tracking-normal cursor-pointer">+ Page</button>
+          </div>
+          <div id="pList" class="space-y-1 max-h-44 overflow-y-auto"></div>
+        </div>
+        <div class="p-3 space-y-2 text-xs" style="border-color:var(--bd)">
+          <div class="font-bold uppercase tracking-wider muted">Card &amp; Print</div>
+          <select id="preset" class="soft border w-full px-2 py-1.5 rounded-lg text-xs"></select>
+          <div id="cDims" class="grid grid-cols-[1fr_auto_1fr] gap-1.5 items-center hidden">
+            <input id="customW" type="number" min="40" max="100" step=".1" value="85.6" class="soft border px-2 py-1 rounded-lg text-xs" />
+            <span class="muted">×</span>
+            <input id="customH" type="number" min="30" max="140" step=".1" value="54" class="soft border px-2 py-1 rounded-lg text-xs" />
+          </div>
+          <label class="block space-y-1"><div class="flex justify-between"><span>Gap</span><span id="gapVal" class="font-mono muted">10mm</span></div><input id="gap" type="range" min="2" max="20" value="10" class="w-full" style="accent-color:var(--acc)" /></label>
+          <label class="flex items-center justify-between gap-2"><span>Copies per card</span><select id="copies" class="soft border px-2 py-1 rounded-lg text-xs w-16"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        </div>
+        <div class="p-3 space-y-2 text-xs" style="border-color:var(--bd)">
+          <div class="font-bold uppercase tracking-wider muted">Layout &amp; Tone</div>
+          <div class="space-y-1"><span>Position</span><div id="posSeg" class="seg soft border grid grid-cols-3 rounded-lg p-0.5 gap-0.5"><button data-v="top" class="active py-1 rounded-md font-semibold muted cursor-pointer">Top</button><button data-v="center" class="py-1 rounded-md font-semibold muted cursor-pointer">Center</button><button data-v="bottom" class="py-1 rounded-md font-semibold muted cursor-pointer">Bottom</button></div></div>
+          <div class="space-y-1"><span>Cut guides</span><div id="guideSeg" class="seg soft border grid grid-cols-3 rounded-lg p-0.5 gap-0.5"><button data-v="ticks" class="active py-1 rounded-md font-semibold muted cursor-pointer">Ticks</button><button data-v="dashed" class="py-1 rounded-md font-semibold muted cursor-pointer">Dashed</button><button data-v="none" class="py-1 rounded-md font-semibold muted cursor-pointer">Off</button></div></div>
+          <div class="space-y-1"><span>Photo tone</span><div id="filterSeg" class="seg soft border grid grid-cols-3 rounded-lg p-0.5 gap-0.5"><button data-v="none" class="active py-1 rounded-md font-semibold muted cursor-pointer">Color</button><button data-v="scan" class="py-1 rounded-md font-semibold muted cursor-pointer">Crisp</button><button data-v="bw" class="py-1 rounded-md font-semibold muted cursor-pointer">B&amp;W</button></div></div>
+          <label class="flex items-center gap-2 cursor-pointer"><input id="rounded" type="checkbox" checked style="accent-color:var(--acc)" /> Rounded corners</label>
+          <label class="flex items-center gap-2 cursor-pointer"><input id="showLabel" type="checkbox" style="accent-color:var(--acc)" /> Print page title</label>
+          <div id="marginNote" class="soft border rounded-lg px-2 py-1.5 text-xs muted leading-snug"></div>
+        </div>
+      </div>
+    </details>
+
+    <section class="flex flex-col items-center gap-5 min-w-0">
+      <div id="pages" class="w-full flex flex-col items-center gap-5"></div>
+      <button id="addBot" type="button" class="no-print surf border border-dashed w-full max-w-[660px] py-3 rounded-xl text-xs font-semibold muted cursor-pointer">+ Add another card on a new page</button>
+    </section>
+  </main>
+
+  <div id="cropModal" class="modal no-print fixed inset-0 z-50 bg-black/75 backdrop-blur-sm grid place-items-center p-3 opacity-0 pointer-events-none transition-opacity" role="dialog" aria-modal="true">
+    <div class="surf border w-full max-w-xl max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl shadow-2xl">
+      <div class="px-4 py-3 border-b flex items-center justify-between" style="border-color:var(--bd)">
+        <div><h2 id="cHead" class="text-sm font-bold">Crop &amp; Straighten</h2><p class="text-xs muted">Drag to align · pinch, scroll or slide to zoom</p></div>
+        <button id="cClose" type="button" class="px-2 py-1 rounded-md text-xs muted cursor-pointer">✕</button>
+      </div>
+      <div class="bg-slate-950 p-3.5 grid place-items-center touch-none">
+        <div id="cWrap" class="relative w-full max-w-[460px] rounded-lg overflow-hidden ring-2 ring-white/85 cursor-grab active:cursor-grabbing"><canvas id="cCanvas" class="block w-full h-auto"></canvas><div class="cgrid absolute inset-0 pointer-events-none"></div></div>
+      </div>
+      <div class="px-4 py-3 border-b grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs" style="border-color:var(--bd)">
+        <label class="block space-y-1"><div class="flex justify-between"><span>Zoom</span><span id="zVal" class="font-mono muted">1.00×</span></div><input id="cZoom" type="range" min="1" max="3.5" step=".01" value="1" class="w-full" style="accent-color:var(--acc)" /></label>
+        <label class="block space-y-1"><div class="flex justify-between"><span>Straighten</span><span id="aVal" class="font-mono muted">0.0°</span></div><input id="cAng" type="range" min="-15" max="15" step=".1" value="0" class="w-full" style="accent-color:var(--acc)" /></label>
+      </div>
+      <div class="px-4 py-2.5 flex flex-wrap justify-between gap-2">
+        <div class="flex gap-2 flex-1 sm:flex-none"><button id="cRot" type="button" class="flex-1 sm:flex-none soft border px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">↻ 90°</button><button id="cReset" type="button" class="flex-1 sm:flex-none soft border px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Reset</button></div>
+        <div class="flex gap-2 flex-1 sm:flex-none"><button id="cCancel" type="button" class="flex-1 sm:flex-none soft border px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Cancel</button><button id="cApply" type="button" class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer" style="background:var(--acc)">Apply Crop</button></div>
+      </div>
+    </div>
+  </div>
+
+  <input id="picker" type="file" accept="image/*" hidden />
+  <div id="toast" class="no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-lg text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity text-center max-w-[92vw]" style="background:var(--pri);color:var(--pri-fg)" role="status"></div>
+
+  <script>
+    const A4 = { w: 210, h: 297, ptW: 595.28, ptH: 841.89 }, LETTER_H = 279.4, SIDES = ['front', 'back'];
+    const THEMES = [['light', 'Light', '#f8fafc'], ['dark', 'Dark', '#161b22'], ['ocean', 'Ocean', '#0d9488'], ['sand', 'Sand', '#b45309']];
+    const FILTERS = { none: 'none', scan: 'contrast(1.18) brightness(1.06) saturate(1.08)', bw: 'grayscale(1) contrast(1.4) brightness(1.08)' };
+    const PRESETS = [
+      { id: 'id1', label: 'ID Card / CR80 (85.6 × 54 mm)', w: 85.6, h: 53.98, r: 3.18 },
+      { id: 'biz', label: 'Business (90 × 50 mm)', w: 90, h: 50, r: 1.5 },
+      { id: 'mini', label: 'Compact ID (80 × 50 mm)', w: 80, h: 50, r: 2.5 },
+      { id: 'large', label: 'Large (98 × 68 mm)', w: 98, h: 68, r: 3 },
+      { id: 'custom', label: 'Custom size (mm)', w: 85.6, h: 53.98, r: 2.5 }
+    ];
+    const S = { preset: 'id1', customW: 85.6, customH: 54, gap: 10, copies: 1, pos: 'top', guide: 'ticks', filter: 'none', rounded: true, showLabel: false, active: 0, pages: [mkPage('Card 1')] };
+    const $ = id => document.getElementById(id), h = (t, p = {}, ...k) => { const e = document.createElement(t); Object.entries(p).forEach(([a, v]) => a.startsWith('on') ? e.addEventListener(a.slice(2), v) : a === 'cls' ? e.className = v : a === 'style' ? e.style.cssText = v : e[a] = v); e.append(...k.flat().filter(Boolean)); return e; };
+    const picker = $('picker'), pts = new Map(); let target = null, cropCtx = null, drag = null, pinch = null;
+
+    function mkPage(title) { return { id: Math.random().toString(36).slice(2), title, front: null, back: null }; }
+    function mkCrop() { return { rot: 0, angle: 0, zoom: 1, panX: 0, panY: 0 }; }
+    function card() { const p = PRESETS.find(x => x.id === S.preset); return p.id === 'custom' ? { w: Math.min(100, Math.max(40, +S.customW || 85.6)), h: Math.min(140, Math.max(30, +S.customH || 54)), r: S.rounded ? 2.5 : 0 } : { w: p.w, h: p.h, r: S.rounded ? p.r : 0 }; }
+    function margins(c = card()) {
+      const mLeft = Math.max(6, Math.round(((A4.w - (c.w * 2 + S.gap)) / 2) * 10) / 10);
+      const blockH = c.h + (S.showLabel ? 9 : 0);
+      const mTop = S.pos === 'top' ? 15 : S.pos === 'center' ? Math.max(15, Math.round((LETTER_H - blockH) / 2)) : Math.max(15, Math.round(LETTER_H - blockH - 15));
+      return { mTop, mLeft };
+    }
+    function toast(m) { const el = $('toast'); el.textContent = m; el.style.opacity = '1'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = '0', 2800); }
+    function setTheme(id) { document.documentElement.dataset.theme = id; try { localStorage.setItem('cp_theme', id); } catch {} $('themeBar').querySelectorAll('.t-btn').forEach(b => b.classList.toggle('active', b.dataset.t === id)); }
+    function safeRevoke(pg, s) { const d = pg[s]; if (d && !S.pages.some(p => p !== pg && (p.front?.orig === d.orig || p.back?.orig === d.orig))) URL.revokeObjectURL(d.orig); }
+    function coverScale(nw, nh, bw, bh, rot, ang) { const sw = rot % 180 ? nh : nw, sh = rot % 180 ? nw : nh, r = ang * Math.PI / 180; return Math.max((bw * Math.abs(Math.cos(r)) + bh * Math.abs(Math.sin(r))) / sw, (bw * Math.abs(Math.sin(r)) + bh * Math.abs(Math.cos(r))) / sh); }
+    function drawCrop(cv, img, c, bw, bh, filt = false) {
+      cv.width = bw; cv.height = bh;
+      const x = cv.getContext('2d'), nw = img.naturalWidth, nh = img.naturalHeight, sc = coverScale(nw, nh, bw, bh, c.rot, c.angle) * c.zoom;
+      x.fillStyle = '#fff'; x.fillRect(0, 0, bw, bh); if (filt) x.filter = FILTERS[S.filter];
+      x.translate(bw / 2 + c.panX * bw, bh / 2 + c.panY * bh); x.rotate((c.rot + c.angle) * Math.PI / 180); x.scale(sc, sc); x.drawImage(img, -nw / 2, -nh / 2, nw, nh);
+    }
+    function bake(d) { const c = card(), cv = h('canvas'); drawCrop(cv, d.img, d.crop, Math.round(c.w / 25.4 * 300), Math.round(c.h / 25.4 * 300)); d.url = cv.toDataURL('image/jpeg', .94); }
+    function load(file, pg, side) {
+      if (!file?.type.startsWith('image/')) return toast('Please choose an image file.');
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => { safeRevoke(pg, side); pg[side] = { orig: url, img, crop: mkCrop(), url: '' }; bake(pg[side]); render(); };
+      img.onerror = () => { URL.revokeObjectURL(url); toast('Could not open image.'); }; img.src = url;
+    }
+    function sync() {
+      const c = card(), mx = Math.max(2, Math.floor(Math.min(20, A4.w - c.w * 2 - 8)));
+      $('gap').max = mx; S.gap = Math.min(S.gap, mx); $('gap').value = S.gap; $('gapVal').textContent = S.gap + 'mm';
+      const { mTop, mLeft } = margins(c), st = document.documentElement.style;
+      st.setProperty('--card-w', c.w); st.setProperty('--card-h', c.h); st.setProperty('--card-r', c.r);
+      st.setProperty('--gap', S.gap); st.setProperty('--m-top', mTop); st.setProperty('--m-left', mLeft); st.setProperty('--filter', FILTERS[S.filter]);
+      $('cDims').classList.toggle('hidden', S.preset !== 'custom'); $('pCount').textContent = $('sumCount').textContent = S.pages.length;
+      $('marginNote').textContent = `Fixed margins: ${mTop}mm top · ${mLeft}mm left — identical on A4 & Letter.`;
+    }
+    function mkSlot(pg, i, side) {
+      const d = pg[side], open = () => { S.active = i; updateList(); target = { pg, side }; picker.value = ''; picker.click(); };
+      const slot = h('div', { cls: `slot relative grid place-items-center cursor-pointer select-none${d ? ' filled' : ''}`, tabIndex: 0, role: 'button', onclick: open, onkeydown: e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open()), ondragover: e => (e.preventDefault(), slot.classList.add('drag')), ondragleave: () => slot.classList.remove('drag'), ondrop: e => (e.preventDefault(), slot.classList.remove('drag'), S.active = i, load(e.dataTransfer.files[0], pg, side)) },
+        ...['tl', 'tr', 'bl', 'br'].map(k => h('span', { cls: 'tick ' + k })));
+      if (d) slot.append(h('div', { cls: 'frame absolute inset-0 overflow-hidden', style: 'border-radius:inherit' }, h('img', { src: d.url, alt: `${pg.title} ${side}`, cls: 'w-full h-full object-cover block' })));
+      else {
+        const hint = h('div', { cls: 'hint grid justify-items-center gap-0.5 text-center text-slate-500 p-1.5 pointer-events-none' });
+        hint.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><strong class="text-slate-700">${side === 'front' ? 'Front' : 'Back'} Side</strong><span class="text-slate-400">Click, drop or paste</span>`;
+        slot.append(hint);
+      }
+      return h('div', { cls: 'flex flex-col items-center gap-1.5' }, slot, d && h('div', { cls: 'no-print flex justify-center gap-1 flex-wrap' },
+        h('button', { type: 'button', cls: 'px-2 py-0.5 rounded-md text-xs font-semibold text-white bg-blue-600 cursor-pointer', textContent: 'Crop', onclick: () => openCrop(pg, side) }),
+        h('button', { type: 'button', cls: 'px-2 py-0.5 rounded-md text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-300 cursor-pointer', textContent: '↻', onclick: () => (d.crop.rot = (d.crop.rot + 90) % 360, d.crop.panX = d.crop.panY = 0, bake(d), render()) }),
+        h('button', { type: 'button', cls: 'px-2 py-0.5 rounded-md text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-300 cursor-pointer', textContent: '×', onclick: () => (safeRevoke(pg, side), pg[side] = null, render()) })));
+    }
+    function updateList() {
+      $('pList').replaceChildren(...S.pages.map((p, i) => h('button', { type: 'button', cls: `pill soft border w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs cursor-pointer text-left${i === S.active ? ' active' : ''}`, onclick: () => { S.active = i; updateList(); $('pg-' + p.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+        h('span', { cls: 'truncate', textContent: `P${i + 1} · ${p.title || 'Card ' + (i + 1)}` }),
+        h('span', { cls: 'flex gap-1 shrink-0' }, h('span', { cls: `w-2 h-2 rounded-full ${p.front ? 'bg-emerald-500' : 'bg-slate-400/50'}` }), h('span', { cls: `w-2 h-2 rounded-full ${p.back ? 'bg-emerald-500' : 'bg-slate-400/50'}` })))));
+    }
+    function addPage(clone = null) {
+      const p = mkPage(clone ? clone.title + ' Copy' : 'Card ' + (S.pages.length + 1));
+      if (clone) SIDES.forEach(s => clone[s] && (p[s] = { ...clone[s], crop: { ...clone[s].crop } }));
+      S.pages.push(p); S.active = S.pages.length - 1; render();
+      requestAnimationFrame(() => $('pg-' + p.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    }
+    function render() {
+      sync(); updateList();
+      const c = card(), { mTop, mLeft } = margins(c), lastPrint = S.pages.map((p, i) => p.front || p.back ? i : -1).filter(i => i >= 0).at(-1);
+      $('pages').replaceChildren(...S.pages.map((pg, i) => {
+        const empty = !(pg.front || pg.back), lbl = h('div', { cls: 'print-lbl font-semibold text-slate-900 text-center w-full', textContent: pg.title });
+        return h('div', { id: 'pg-' + pg.id, cls: `pwrap w-full max-w-[660px] space-y-2 scroll-mt-20${empty ? ' is-empty' : ''}${i === lastPrint ? ' last-print' : ''}` },
+          h('div', { cls: 'no-print flex flex-wrap items-center justify-between gap-2 px-0.5' },
+            h('div', { cls: 'flex items-center gap-2 min-w-0 flex-1' },
+              h('span', { cls: 'surf border text-xs font-bold px-2 py-0.5 rounded-full muted shrink-0', textContent: 'Page ' + (i + 1) }),
+              h('input', { type: 'text', value: pg.title, placeholder: 'Card ' + (i + 1), cls: 'text-sm font-semibold bg-transparent border border-transparent rounded-md px-1.5 py-0.5 w-full max-w-[200px]', oninput: e => { pg.title = e.target.value; lbl.textContent = pg.title; updateList(); } })),
+            h('div', { cls: 'flex gap-1' },
+              h('button', { type: 'button', cls: 'px-2 py-1 rounded-md text-xs font-semibold muted cursor-pointer', textContent: '⇄ Swap', onclick: () => ([pg.front, pg.back] = [pg.back, pg.front], render()) }),
+              h('button', { type: 'button', cls: 'px-2 py-1 rounded-md text-xs font-semibold muted cursor-pointer', textContent: 'Duplicate', onclick: () => addPage(pg) }),
+              S.pages.length > 1 && h('button', { type: 'button', cls: 'px-2 py-1 rounded-md text-xs font-semibold text-red-500 cursor-pointer', textContent: 'Delete', onclick: () => (SIDES.forEach(s => safeRevoke(pg, s)), S.pages.splice(i, 1), S.active = Math.min(S.active, S.pages.length - 1), render()) }))),
+          h('article', { cls: `sheet g-${S.guide}${S.rounded ? '' : ' sq'} rounded-md relative overflow-hidden` },
+            h('div', { cls: 's-in flex flex-col items-center gap-2' }, S.showLabel && lbl, h('div', { cls: 'crow flex items-start' }, SIDES.map(s => mkSlot(pg, i, s)))),
+            h('div', { cls: 's-meta no-print absolute inset-x-0 text-center text-slate-400 pointer-events-none px-2', textContent: `Top ${mTop}mm · Left ${mLeft}mm · Card ${c.w}×${c.h}mm · ${S.copies}× · Exact A4 & Letter` })));
+      }));
+    }
+
+    function openCrop(pg, side) { cropCtx = { pg, side, d: { ...pg[side].crop } }; $('cHead').textContent = `Crop ${side} — ${pg.title || 'Card'}`; $('cropModal').classList.add('open'); drawModal(); }
+    function closeCrop() { $('cropModal').classList.remove('open'); cropCtx = null; pts.clear(); drag = pinch = null; }
+    function drawModal() {
+      if (!cropCtx) return;
+      const c = card(), bw = 720, bh = Math.round(bw * c.h / c.w), { img } = cropCtx.pg[cropCtx.side], d = cropCtx.d;
+      const sw = d.rot % 180 ? img.naturalHeight : img.naturalWidth, sh = d.rot % 180 ? img.naturalWidth : img.naturalHeight;
+      const sc = coverScale(img.naturalWidth, img.naturalHeight, bw, bh, d.rot, d.angle) * d.zoom;
+      const mx = Math.max(0, (sw * sc - bw) / (2 * bw) + (d.angle ? .12 : 0)), my = Math.max(0, (sh * sc - bh) / (2 * bh) + (d.angle ? .12 : 0));
+      d.panX = Math.max(-mx, Math.min(mx, d.panX)); d.panY = Math.max(-my, Math.min(my, d.panY));
+      $('cZoom').value = d.zoom; $('cAng').value = d.angle; $('zVal').textContent = d.zoom.toFixed(2) + '×'; $('aVal').textContent = d.angle.toFixed(1) + '°';
+      drawCrop($('cCanvas'), img, d, bw, bh, true);
+    }
+    const cw = $('cWrap'), dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    cw.addEventListener('pointerdown', e => { if (!cropCtx) return; cw.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { pinch = { d: dist(), z: cropCtx.d.zoom }; drag = null; } else drag = { x: e.clientX, y: e.clientY, px: cropCtx.d.panX, py: cropCtx.d.panY }; });
+    cw.addEventListener('pointermove', e => { if (!cropCtx || !pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2 && pinch) { cropCtx.d.zoom = Math.max(1, Math.min(3.5, pinch.z * (dist() / pinch.d))); drawModal(); } else if (drag) { const r = cw.getBoundingClientRect(); cropCtx.d.panX = drag.px + (e.clientX - drag.x) / r.width; cropCtx.d.panY = drag.py + (e.clientY - drag.y) / r.height; drawModal(); } });
+    ['pointerup', 'pointercancel'].forEach(ev => cw.addEventListener(ev, e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }));
+    cw.addEventListener('wheel', e => cropCtx && (e.preventDefault(), cropCtx.d.zoom = Math.max(1, Math.min(3.5, cropCtx.d.zoom - e.deltaY * .0015)), drawModal()), { passive: false });
+    $('cZoom').oninput = e => cropCtx && (cropCtx.d.zoom = +e.target.value, drawModal());
+    $('cAng').oninput = e => cropCtx && (cropCtx.d.angle = +e.target.value, drawModal());
+    $('cRot').onclick = () => cropCtx && (cropCtx.d.rot = (cropCtx.d.rot + 90) % 360, cropCtx.d.panX = cropCtx.d.panY = 0, drawModal());
+    $('cReset').onclick = () => cropCtx && (cropCtx.d = mkCrop(), drawModal());
+    $('cClose').onclick = $('cCancel').onclick = closeCrop;
+    $('cropModal').onclick = e => e.target === $('cropModal') && closeCrop();
+    $('cApply').onclick = () => { if (!cropCtx) return; const s = cropCtx.pg[cropCtx.side]; s.crop = { ...cropCtx.d }; bake(s); closeCrop(); render(); toast('Crop applied.'); };
+
+    async function renderPdfPages() {
+      const filled = S.pages.filter(p => p.front || p.back); if (!filled.length) return null;
+      const c = card(), { mTop, mLeft } = margins(c), dpi = 200, px = mm => mm / 25.4 * dpi;
+      const w = Math.round(px(A4.w)), ht = Math.round(px(A4.h)), cW = px(c.w), cH = px(c.h), cR = px(c.r), g = px(S.gap), sx = px(mLeft), by = px(mTop), cy = by + (S.showLabel ? px(9) : 0), out = [];
+      for (const pg of filled) {
+        const cv = h('canvas', { width: w, height: ht }), x = cv.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, w, ht);
+        if (S.showLabel && pg.title) { x.fillStyle = '#0f172a'; x.font = `600 ${Math.round(px(4.2))}px system-ui,sans-serif`; x.textAlign = 'center'; x.fillText(pg.title, sx + cW + g / 2, by + px(4.5)); }
+        SIDES.forEach((s, j) => {
+          const d = pg[s]; if (!d) return; const cx = sx + j * (cW + g), t = h('canvas');
+          drawCrop(t, d.img, d.crop, Math.round(cW), Math.round(cH), true);
+          x.save(); x.beginPath(); x.roundRect(cx, cy, cW, cH, cR); x.clip(); x.drawImage(t, cx, cy, cW, cH); x.restore();
+          if (S.guide !== 'none') {
+            x.save(); x.strokeStyle = S.guide === 'dashed' ? '#64748b' : '#475569'; x.lineWidth = Math.max(1, px(.25));
+            if (S.guide === 'dashed') { x.beginPath(); x.roundRect(cx, cy, cW, cH, cR); x.setLineDash([px(2.5), px(1.5)]); x.stroke(); }
+            else { const o = px(2.2), k = px(4); x.beginPath(); [[cx - o, cy - o, 1, 1], [cx + cW + o, cy - o, -1, 1], [cx - o, cy + cH + o, 1, -1], [cx + cW + o, cy + cH + o, -1, -1]].forEach(([a, b, dx, dy]) => (x.moveTo(a, b + dy * k), x.lineTo(a, b), x.lineTo(a + dx * k, b))); x.stroke(); }
+            x.restore();
+          }
+        });
+        const bytes = new Uint8Array(await (await new Promise(r => cv.toBlob(r, 'image/jpeg', .93))).arrayBuffer());
+        for (let k = 0; k < S.copies; k++) out.push({ bytes, width: w, height: ht });
+      }
+      return out;
+    }
+    function jpegsToPdf(pages) {
+      const enc = new TextEncoder(), parts = [], off = [0]; let len = 0;
+      const put = d => { const b = typeof d === 'string' ? enc.encode(d) : d; parts.push(b); len += b.length; };
+      const obj = (n, body, bin) => { off[n] = len; put(`${n} 0 obj\n${body}\n`); if (bin) { put('stream\n'); put(bin); put('\nendstream\n'); } put('endobj\n'); };
+      put('%PDF-1.4\n'); put(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+      obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+      obj(2, `<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+      pages.forEach((p, i) => {
+        const b = 3 + i * 3, st = `q ${A4.ptW} 0 0 ${A4.ptH} 0 0 cm /Im${i} Do Q`;
+        obj(b, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.ptW} ${A4.ptH}] /Resources << /XObject << /Im${i} ${b + 1} 0 R >> >> /Contents ${b + 2} 0 R >>`);
+        obj(b + 1, `<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>`, p.bytes);
+        obj(b + 2, `<< /Length ${st.length} >>\nstream\n${st}\nendstream`);
+      });
+      const xp = len; put(`xref\n0 ${off.length}\n0000000000 65535 f \n`);
+      for (let i = 1; i < off.length; i++) put(`${String(off[i]).padStart(10, '0')} 00000 n \n`);
+      put(`trailer\n<< /Size ${off.length} /Root 1 0 R >>\nstartxref\n${xp}\n%%EOF`);
+      return new Blob(parts, { type: 'application/pdf' });
+    }
+    async function exportPdf() {
+      const pgs = await renderPdfPages(); if (!pgs) return toast('Add at least one card photo first.');
+      const a = h('a', { href: URL.createObjectURL(jpegsToPdf(pgs)), download: `cards-${pgs.length}p.pdf` });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); toast(`Saved ${pgs.length}-page A4 PDF.`);
+    }
+    async function printPages() {
+      const filled = S.pages.filter(p => p.front || p.back); if (!filled.length) return toast('Add at least one card photo before printing.');
+      document.querySelectorAll('.print-clone').forEach(c => c.remove());
+      await Promise.all([...document.querySelectorAll('.frame img')].map(i => i.decode?.().catch(() => {})));
+      const prevTitle = document.title, clones = []; document.title = `cards-${filled.length * S.copies}p`;
+      if (S.copies > 1) {
+        document.querySelectorAll('.pwrap:not(.is-empty)').forEach(w => { w.classList.remove('last-print'); for (let k = 1; k < S.copies; k++) { const c = w.cloneNode(true); c.classList.add('print-clone'); w.after(c); clones.push(c); } });
+        document.querySelectorAll('.pwrap:not(.is-empty)').forEach((w, i, a) => w.classList.toggle('last-print', i === a.length - 1));
+      }
+      const cleanup = () => { clones.forEach(c => c.remove()); document.title = prevTitle; render(); };
+      toast('Tip: Scale 100%, Margins None — A4 & Letter keep the exact same position.');
+      window.addEventListener('afterprint', cleanup, { once: true });
+      try { window.print(); } catch { cleanup(); toast('Print blocked — use Save PDF instead.'); }
+    }
+
+    if (innerWidth <= 640) $('ctrlDrawer').removeAttribute('open');
+    $('themeBar').append(...THEMES.map(([id, name, color]) => h('button', { type: 'button', cls: 't-btn', title: name + ' theme', onclick: () => setTheme(id) }, h('i', { style: `background:${color}` }))).map((b, i) => (b.dataset.t = THEMES[i][0], b.setAttribute('aria-label', THEMES[i][1] + ' theme'), b)));
+    try { const saved = localStorage.getItem('cp_theme'); if (saved) setTheme(saved); } catch {}
+    PRESETS.forEach(p => $('preset').add(new Option(p.label, p.id)));
+    $('preset').onchange = e => (S.preset = e.target.value, S.pages.forEach(p => SIDES.forEach(s => p[s] && bake(p[s]))), render());
+    ['customW', 'customH'].forEach(id => $(id).onchange = e => (S[id] = +e.target.value, S.pages.forEach(p => SIDES.forEach(s => p[s] && bake(p[s]))), render()));
+    $('gap').oninput = e => (S.gap = +e.target.value, sync());
+    $('copies').onchange = e => (S.copies = +e.target.value, render());
+    $('rounded').onchange = e => (S.rounded = e.target.checked, render());
+    $('showLabel').onchange = e => (S.showLabel = e.target.checked, render());
+    [['posSeg', 'pos'], ['guideSeg', 'guide'], ['filterSeg', 'filter']].forEach(([id, k]) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { S[k] = b.dataset.v; $(id).querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b)); render(); }));
+    ['addTop', 'addSide', 'addBot'].forEach(id => $(id).onclick = () => addPage());
+    $('printBtn').onclick = printPages; $('pdfBtn').onclick = exportPdf;
+    picker.onchange = () => target && picker.files[0] && load(picker.files[0], target.pg, target.side);
+    document.addEventListener('keydown', e => e.key === 'Escape' && cropCtx && closeCrop());
+    document.addEventListener('paste', e => { const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/')); if (!it) return; const pg = S.pages[S.active] || S.pages[0], s = !pg.front ? 'front' : 'back'; load(it.getAsFile(), pg, s); toast(`Pasted into Page ${S.active + 1} (${s}).`); });
+    render();
+  </script>
+</body>
+</html>
