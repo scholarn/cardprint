@@ -83,11 +83,12 @@
       </div>
       <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-end">
         <div id="themeBar" class="soft border rounded-full p-0.5 flex gap-0.5" role="group" aria-label="Color theme"></div>
-        <div class="grid grid-cols-4 sm:flex gap-1.5 w-full sm:w-auto">
-          <button id="addTop" type="button" class="soft border px-2 sm:px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap">+ Page</button>
-          <button id="clearBtn" type="button" title="Clear all cards and reset settings" class="soft border px-2 sm:px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-red-500 cursor-pointer whitespace-nowrap">Clear</button>
-          <button id="printBtn" type="button" class="px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap" style="background:var(--pri);color:var(--pri-fg)">Print</button>
-          <button id="pdfBtn" type="button" class="px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer whitespace-nowrap" style="background:var(--acc)">Save PDF</button>
+        <div class="grid grid-cols-6 sm:flex gap-1.5 w-full sm:w-auto">
+          <button id="addTop" type="button" class="col-span-2 soft border px-2 sm:px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap">+ Page</button>
+          <button id="clearBtn" type="button" title="Clear all cards and reset settings" class="col-span-2 soft border px-2 sm:px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-red-500 cursor-pointer whitespace-nowrap">Clear</button>
+          <button id="printBtn" type="button" class="col-span-2 px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap" style="background:var(--pri);color:var(--pri-fg)">Print</button>
+          <button id="pdfBtn" type="button" class="col-span-3 px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer whitespace-nowrap" style="background:var(--acc)">Save PDF</button>
+          <button id="shareBtn" type="button" title="Share PDF file" class="col-span-3 soft border px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap">Share PDF</button>
         </div>
       </div>
     </div>
@@ -365,10 +366,38 @@
       put(`trailer\n<< /Size ${off.length} /Root 1 0 R >>\nstartxref\n${xp}\n%%EOF`);
       return new Blob(parts, { type: 'application/pdf' });
     }
+    async function buildPdf() {
+      const pgs = await renderPdfPages();
+      if (!pgs) { toast('Add at least one card photo first.'); return null; }
+      return { blob: jpegsToPdf(pgs), name: `cards-${pgs.length}p.pdf`, count: pgs.length };
+    }
+    function downloadPdf(blob, name) {
+      const a = h('a', { href: URL.createObjectURL(blob), download: name });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
     async function exportPdf() {
-      const pgs = await renderPdfPages(); if (!pgs) return toast('Add at least one card photo first.');
-      const a = h('a', { href: URL.createObjectURL(jpegsToPdf(pgs)), download: `cards-${pgs.length}p.pdf` });
-      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); toast(`Saved ${pgs.length}-page A4 PDF.`);
+      const pdf = await buildPdf(); if (!pdf) return;
+      downloadPdf(pdf.blob, pdf.name); toast(`Saved ${pdf.count}-page A4 PDF.`);
+    }
+    async function sharePdf() {
+      const btn = $('shareBtn'); if (btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const pdf = await buildPdf(); if (!pdf) return;
+        const file = new File([pdf.blob], pdf.name, { type: 'application/pdf' });
+        if (navigator.share && navigator.canShare?.({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: pdf.name });
+            return toast(`Shared ${pdf.count}-page A4 PDF.`);
+          } catch (err) {
+            if (err?.name === 'AbortError') return;
+          }
+        }
+        downloadPdf(pdf.blob, pdf.name);
+        toast('Sharing unavailable here — downloaded PDF instead.');
+      } finally {
+        btn.disabled = false;
+      }
     }
     async function printPages() {
       const filled = S.pages.filter(p => p.front || p.back); if (!filled.length) return toast('Add at least one card photo before printing.');
@@ -398,7 +427,7 @@
     [['posSeg', 'pos'], ['guideSeg', 'guide'], ['filterSeg', 'filter']].forEach(([id, k]) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { S[k] = b.dataset.v; $(id).querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b)); render(); }));
     ['addTop', 'addSide', 'addBot'].forEach(id => $(id).onclick = () => addPage());
     $('clearBtn').onclick = clearAll;
-    $('printBtn').onclick = printPages; $('pdfBtn').onclick = exportPdf;
+    $('printBtn').onclick = printPages; $('pdfBtn').onclick = exportPdf; $('shareBtn').onclick = sharePdf;
     picker.onchange = () => target && picker.files.length && loadFiles(picker.files, target.pg, target.side);
     document.addEventListener('keydown', e => e.key === 'Escape' && cropCtx && closeCrop());
     document.addEventListener('paste', e => { const imgs = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean); if (!imgs.length) return; const pg = S.pages[S.active] || S.pages[0]; if (imgs.length >= 2) loadFiles(imgs, pg, 'front'); else { const s = !pg.front ? 'front' : 'back'; load(imgs[0], pg, s); toast(`Pasted into Page ${S.active + 1} (${s}).`); } });
